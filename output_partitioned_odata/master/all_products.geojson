@@ -1,0 +1,733 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              127.916061,
+              34.391228
+            ],
+            [
+              130.631134,
+              34.790165
+            ],
+            [
+              130.269653,
+              36.58326
+            ],
+            [
+              127.490707,
+              36.18623
+            ],
+            [
+              127.916061,
+              34.391228
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "product_name": "S1A_IW_SLC__1SDV_20250108T092325_20250108T092355_057351_070ED6_4709",
+        "product_name_safe": "S1A_IW_SLC__1SDV_20250108T092325_20250108T092355_057351_070ED6_4709.SAFE",
+        "found": true,
+        "odata_id": "e98dec52-99f8-4b80-b87b-5289904f68c3",
+        "s3_path": "/eodata/Sentinel-1/SAR/IW_SLC__1S/2025/01/08/S1A_IW_SLC__1SDV_20250108T092325_20250108T092355_057351_070ED6_4709.SAFE",
+        "content_start": "2025-01-08T09:23:25.767368Z",
+        "content_end": "2025-01-08T09:23:55.595545Z",
+        "center_lon": 129.07477450097448,
+        "center_lat": 35.49086792325507,
+        "footprint_wkt": "geography'SRID=4326;POLYGON ((127.916061 34.391228, 130.631134 34.790165, 130.269653 36.58326, 127.490707 36.18623, 127.916061 34.391228))'",
+        "platform": "S1A",
+        "mode": "IW",
+        "product_type": "SLC",
+        "resolution_class": "D",
+        "processing_level": "1",
+        "product_class": "S",
+        "polarisation": "1SDV",
+        "start_time_from_name": "20250108T092325",
+        "end_time_from_name": "20250108T092355",
+        "absolute_orbit": "057351",
+        "mission_data_take_id": "070ED6",
+        "product_unique_id": "4709",
+        "relative_orbit": "UNKNOWN",
+        "orbit_direction": "UNKNOWN"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              127.524559,
+              36.051807
+            ],
+            [
+              130.297852,
+              36.448841
+            ],
+            [
+              129.956253,
+              38.124977
+            ],
+            [
+              127.118416,
+              37.729454
+            ],
+            [
+              127.524559,
+              36.051807
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "product_name": "S1A_IW_SLC__1SDV_20250108T092353_20250108T092421_057351_070ED6_9B0C",
+        "product_name_safe": "S1A_IW_SLC__1SDV_20250108T092353_20250108T092421_057351_070ED6_9B0C.SAFE",
+        "found": true,
+        "odata_id": "48d717f1-477c-4c45-8cbf-7ed251c2a03f",
+        "s3_path": "/eodata/Sentinel-1/SAR/IW_SLC__1S/2025/01/08/S1A_IW_SLC__1SDV_20250108T092353_20250108T092421_057351_070ED6_9B0C.SAFE",
+        "content_start": "2025-01-08T09:23:53.357045Z",
+        "content_end": "2025-01-08T09:24:21.250944Z",
+        "center_lon": 128.72214224400184,
+        "center_lat": 37.09166726970388,
+        "footprint_wkt": "geography'SRID=4326;POLYGON ((127.524559 36.051807, 130.297852 36.448841, 129.956253 38.124977, 127.118416 37.729454, 127.524559 36.051807))'",
+        "platform": "S1A",
+        "mode": "IW",
+        "product_type": "SLC",
+        "resolution_class": "D",
+        "processing_level": "1",
+        "product_class": "S",
+        "polarisation": "1SDV",
+        "start_time_from_name": "20250108T092353",
+        "end_time_from_name": "20250108T092421",
+        "absolute_orbit": "057351",
+        "mission_data_take_id": "070ED6",
+        "product_unique_id": "9B0C",
+        "relative_orbit": "UNKNOWN",
+        "orbit_direction": "UNKNOWN"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              127.148109,
+              37.601032
+            ],
+            [
+              129.981537,
+              37.996792
+            ],
+            [
+              129.647583,
+              39.615963
+            ],
+            [
+              126.746964,
+              39.221382
+            ],
+            [
+              127.148109,
+              37.601032
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "product_name": "S1A_IW_SLC__1SDV_20250108T092419_20250108T092446_057351_070ED6_822B",
+        "product_name_safe": "S1A_IW_SLC__1SDV_20250108T092419_20250108T092446_057351_070ED6_822B.SAFE",
+        "found": true,
+        "odata_id": "31f1bd3f-af3a-4949-b1b9-b857697a0eea",
+        "s3_path": "/eodata/Sentinel-1/SAR/IW_SLC__1S/2025/01/08/S1A_IW_SLC__1SDV_20250108T092419_20250108T092446_057351_070ED6_822B.SAFE",
+        "content_start": "2025-01-08T09:24:19.119332Z",
+        "content_end": "2025-01-08T09:24:46.075897Z",
+        "center_lon": 128.3788617307947,
+        "center_lat": 38.611641645671895,
+        "footprint_wkt": "geography'SRID=4326;POLYGON ((127.148109 37.601032, 129.981537 37.996792, 129.647583 39.615963, 126.746964 39.221382, 127.148109 37.601032))'",
+        "platform": "S1A",
+        "mode": "IW",
+        "product_type": "SLC",
+        "resolution_class": "D",
+        "processing_level": "1",
+        "product_class": "S",
+        "polarisation": "1SDV",
+        "start_time_from_name": "20250108T092419",
+        "end_time_from_name": "20250108T092446",
+        "absolute_orbit": "057351",
+        "mission_data_take_id": "070ED6",
+        "product_unique_id": "822B",
+        "relative_orbit": "UNKNOWN",
+        "orbit_direction": "UNKNOWN"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              126.779556,
+              39.093109
+            ],
+            [
+              129.674423,
+              39.487732
+            ],
+            [
+              129.336136,
+              41.106491
+            ],
+            [
+              126.36898,
+              40.712749
+            ],
+            [
+              126.779556,
+              39.093109
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "product_name": "S1A_IW_SLC__1SDV_20250108T092443_20250108T092510_057351_070ED6_535C",
+        "product_name_safe": "S1A_IW_SLC__1SDV_20250108T092443_20250108T092510_057351_070ED6_535C.SAFE",
+        "found": true,
+        "odata_id": "660fc1a0-c30f-4fbf-909e-ee4254cf5320",
+        "s3_path": "/eodata/Sentinel-1/SAR/IW_SLC__1S/2025/01/08/S1A_IW_SLC__1SDV_20250108T092443_20250108T092510_057351_070ED6_535C.SAFE",
+        "content_start": "2025-01-08T09:24:43.940174Z",
+        "content_end": "2025-01-08T09:25:10.900851Z",
+        "center_lon": 128.03747832341102,
+        "center_lat": 40.10303009360349,
+        "footprint_wkt": "geography'SRID=4326;POLYGON ((126.779556 39.093109, 129.674423 39.487732, 129.336136 41.106491, 126.36898 40.712749, 126.779556 39.093109))'",
+        "platform": "S1A",
+        "mode": "IW",
+        "product_type": "SLC",
+        "resolution_class": "D",
+        "processing_level": "1",
+        "product_class": "S",
+        "polarisation": "1SDV",
+        "start_time_from_name": "20250108T092443",
+        "end_time_from_name": "20250108T092510",
+        "absolute_orbit": "057351",
+        "mission_data_take_id": "070ED6",
+        "product_unique_id": "535C",
+        "relative_orbit": "UNKNOWN",
+        "orbit_direction": "UNKNOWN"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              126.002541,
+              33.770596
+            ],
+            [
+              128.690598,
+              34.169388
+            ],
+            [
+              128.330215,
+              35.96339
+            ],
+            [
+              125.580307,
+              35.566605
+            ],
+            [
+              126.002541,
+              33.770596
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "product_name": "S1A_IW_SLC__1SDV_20250113T093128_20250113T093158_057424_0711C2_2503",
+        "product_name_safe": "S1A_IW_SLC__1SDV_20250113T093128_20250113T093158_057424_0711C2_2503.SAFE",
+        "found": true,
+        "odata_id": "32993337-6647-4f75-a427-4513a38642ac",
+        "s3_path": "/eodata/Sentinel-1/SAR/IW_SLC__1S/2025/01/13/S1A_IW_SLC__1SDV_20250113T093128_20250113T093158_057424_0711C2_2503.SAFE",
+        "content_start": "2025-01-13T09:31:28.689757Z",
+        "content_end": "2025-01-13T09:31:58.528212Z",
+        "center_lon": 127.14884904246995,
+        "center_lat": 34.870571101965,
+        "footprint_wkt": "geography'SRID=4326;POLYGON ((126.002541 33.770596, 128.690598 34.169388, 128.330215 35.96339, 125.580307 35.566605, 126.002541 33.770596))'",
+        "platform": "S1A",
+        "mode": "IW",
+        "product_type": "SLC",
+        "resolution_class": "D",
+        "processing_level": "1",
+        "product_class": "S",
+        "polarisation": "1SDV",
+        "start_time_from_name": "20250113T093128",
+        "end_time_from_name": "20250113T093158",
+        "absolute_orbit": "057424",
+        "mission_data_take_id": "0711C2",
+        "product_unique_id": "2503",
+        "relative_orbit": "UNKNOWN",
+        "orbit_direction": "UNKNOWN"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              125.610672,
+              35.431267
+            ],
+            [
+              128.356491,
+              35.828335
+            ],
+            [
+              127.992523,
+              37.620609
+            ],
+            [
+              125.179672,
+              37.225246
+            ],
+            [
+              125.610672,
+              35.431267
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "product_name": "S1A_IW_SLC__1SDV_20250113T093156_20250113T093226_057424_0711C2_21FD",
+        "product_name_safe": "S1A_IW_SLC__1SDV_20250113T093156_20250113T093226_057424_0711C2_21FD.SAFE",
+        "found": true,
+        "odata_id": "40b4e2de-894a-4903-8670-4a1e47b07d9e",
+        "s3_path": "/eodata/Sentinel-1/SAR/IW_SLC__1S/2025/01/13/S1A_IW_SLC__1SDV_20250113T093156_20250113T093226_057424_0711C2_21FD.SAFE",
+        "content_start": "2025-01-13T09:31:56.283544Z",
+        "content_end": "2025-01-13T09:32:26.105555Z",
+        "center_lon": 126.78265948770402,
+        "center_lat": 36.52963703795648,
+        "footprint_wkt": "geography'SRID=4326;POLYGON ((125.610672 35.431267, 128.356491 35.828335, 127.992523 37.620609, 125.179672 37.225246, 125.610672 35.431267))'",
+        "platform": "S1A",
+        "mode": "IW",
+        "product_type": "SLC",
+        "resolution_class": "D",
+        "processing_level": "1",
+        "product_class": "S",
+        "polarisation": "1SDV",
+        "start_time_from_name": "20250113T093156",
+        "end_time_from_name": "20250113T093226",
+        "absolute_orbit": "057424",
+        "mission_data_take_id": "0711C2",
+        "product_unique_id": "21FD",
+        "relative_orbit": "UNKNOWN",
+        "orbit_direction": "UNKNOWN"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              127.915916,
+              34.391201
+            ],
+            [
+              130.63092,
+              34.790138
+            ],
+            [
+              130.269333,
+              36.583729
+            ],
+            [
+              127.49044,
+              36.186699
+            ],
+            [
+              127.915916,
+              34.391201
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "product_name": "S1A_IW_SLC__1SDV_20250120T092324_20250120T092354_057526_0715C5_9931",
+        "product_name_safe": "S1A_IW_SLC__1SDV_20250120T092324_20250120T092354_057526_0715C5_9931.SAFE",
+        "found": true,
+        "odata_id": "4c838005-05a7-4133-9c31-cbb78551a8ba",
+        "s3_path": "/eodata/Sentinel-1/SAR/IW_SLC__1S/2025/01/20/S1A_IW_SLC__1SDV_20250120T092324_20250120T092354_057526_0715C5_9931.SAFE",
+        "content_start": "2025-01-20T09:23:24.731875Z",
+        "content_end": "2025-01-20T09:23:54.568275Z",
+        "center_lon": 129.07453768935503,
+        "center_lat": 35.491090773544855,
+        "footprint_wkt": "geography'SRID=4326;POLYGON ((127.915916 34.391201, 130.63092 34.790138, 130.269333 36.583729, 127.49044 36.186699, 127.915916 34.391201))'",
+        "platform": "S1A",
+        "mode": "IW",
+        "product_type": "SLC",
+        "resolution_class": "D",
+        "processing_level": "1",
+        "product_class": "S",
+        "polarisation": "1SDV",
+        "start_time_from_name": "20250120T092324",
+        "end_time_from_name": "20250120T092354",
+        "absolute_orbit": "057526",
+        "mission_data_take_id": "0715C5",
+        "product_unique_id": "9931",
+        "relative_orbit": "UNKNOWN",
+        "orbit_direction": "UNKNOWN"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              127.524475,
+              36.051533
+            ],
+            [
+              130.297714,
+              36.448574
+            ],
+            [
+              129.95607,
+              38.12484
+            ],
+            [
+              127.118294,
+              37.729309
+            ],
+            [
+              127.524475,
+              36.051533
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "product_name": "S1A_IW_SLC__1SDV_20250120T092352_20250120T092420_057526_0715C5_0A96",
+        "product_name_safe": "S1A_IW_SLC__1SDV_20250120T092352_20250120T092420_057526_0715C5_0A96.SAFE",
+        "found": true,
+        "odata_id": "f1d189b9-f4b2-46bc-b685-5e12128f0fad",
+        "s3_path": "/eodata/Sentinel-1/SAR/IW_SLC__1S/2025/01/20/S1A_IW_SLC__1SDV_20250120T092352_20250120T092420_057526_0715C5_0A96.SAFE",
+        "content_start": "2025-01-20T09:23:52.317440Z",
+        "content_end": "2025-01-20T09:24:20.213395Z",
+        "center_lon": 128.72201084153124,
+        "center_lat": 37.091461531316156,
+        "footprint_wkt": "geography'SRID=4326;POLYGON ((127.524475 36.051533, 130.297714 36.448574, 129.95607 38.12484, 127.118294 37.729309, 127.524475 36.051533))'",
+        "platform": "S1A",
+        "mode": "IW",
+        "product_type": "SLC",
+        "resolution_class": "D",
+        "processing_level": "1",
+        "product_class": "S",
+        "polarisation": "1SDV",
+        "start_time_from_name": "20250120T092352",
+        "end_time_from_name": "20250120T092420",
+        "absolute_orbit": "057526",
+        "mission_data_take_id": "0715C5",
+        "product_unique_id": "0A96",
+        "relative_orbit": "UNKNOWN",
+        "orbit_direction": "UNKNOWN"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              127.147964,
+              37.601009
+            ],
+            [
+              129.981216,
+              37.996761
+            ],
+            [
+              129.647247,
+              39.615932
+            ],
+            [
+              126.746811,
+              39.221359
+            ],
+            [
+              127.147964,
+              37.601009
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "product_name": "S1A_IW_SLC__1SDV_20250120T092418_20250120T092445_057526_0715C5_41F0",
+        "product_name_safe": "S1A_IW_SLC__1SDV_20250120T092418_20250120T092445_057526_0715C5_41F0.SAFE",
+        "found": true,
+        "odata_id": "ab31a837-386b-481a-a34f-5eaeef9dd1b9",
+        "s3_path": "/eodata/Sentinel-1/SAR/IW_SLC__1S/2025/01/20/S1A_IW_SLC__1SDV_20250120T092418_20250120T092445_057526_0715C5_41F0.SAFE",
+        "content_start": "2025-01-20T09:24:18.083838Z",
+        "content_end": "2025-01-20T09:24:45.040404Z",
+        "center_lon": 128.37862316855828,
+        "center_lat": 38.61161452608625,
+        "footprint_wkt": "geography'SRID=4326;POLYGON ((127.147964 37.601009, 129.981216 37.996761, 129.647247 39.615932, 126.746811 39.221359, 127.147964 37.601009))'",
+        "platform": "S1A",
+        "mode": "IW",
+        "product_type": "SLC",
+        "resolution_class": "D",
+        "processing_level": "1",
+        "product_class": "S",
+        "polarisation": "1SDV",
+        "start_time_from_name": "20250120T092418",
+        "end_time_from_name": "20250120T092445",
+        "absolute_orbit": "057526",
+        "mission_data_take_id": "0715C5",
+        "product_unique_id": "41F0",
+        "relative_orbit": "UNKNOWN",
+        "orbit_direction": "UNKNOWN"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              126.77916,
+              39.094074
+            ],
+            [
+              129.674011,
+              39.488705
+            ],
+            [
+              129.335968,
+              41.106232
+            ],
+            [
+              126.368889,
+              40.712486
+            ],
+            [
+              126.77916,
+              39.094074
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "product_name": "S1A_IW_SLC__1SDV_20250120T092442_20250120T092509_057526_0715C5_5AF0",
+        "product_name_safe": "S1A_IW_SLC__1SDV_20250120T092442_20250120T092509_057526_0715C5_5AF0.SAFE",
+        "found": true,
+        "odata_id": "c1923d98-73a5-4059-b9fb-861efabcb4ee",
+        "s3_path": "/eodata/Sentinel-1/SAR/IW_SLC__1S/2025/01/20/S1A_IW_SLC__1SDV_20250120T092442_20250120T092509_057526_0715C5_5AF0.SAFE",
+        "content_start": "2025-01-20T09:24:42.921125Z",
+        "content_end": "2025-01-20T09:25:09.861246Z",
+        "center_lon": 128.03721216681112,
+        "center_lat": 40.10337884660477,
+        "footprint_wkt": "geography'SRID=4326;POLYGON ((126.77916 39.094074, 129.674011 39.488705, 129.335968 41.106232, 126.368889 40.712486, 126.77916 39.094074))'",
+        "platform": "S1A",
+        "mode": "IW",
+        "product_type": "SLC",
+        "resolution_class": "D",
+        "processing_level": "1",
+        "product_class": "S",
+        "polarisation": "1SDV",
+        "start_time_from_name": "20250120T092442",
+        "end_time_from_name": "20250120T092509",
+        "absolute_orbit": "057526",
+        "mission_data_take_id": "0715C5",
+        "product_unique_id": "5AF0",
+        "relative_orbit": "UNKNOWN",
+        "orbit_direction": "UNKNOWN"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              126.126511,
+              32.99823
+            ],
+            [
+              126.584488,
+              34.962296
+            ],
+            [
+              123.795662,
+              35.367714
+            ],
+            [
+              123.404549,
+              33.406071
+            ],
+            [
+              126.126511,
+              32.99823
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "product_name": "S1C_IW_SLC__1SDV_20251027T214030_20251027T214102_004753_00962A_B608",
+        "product_name_safe": "S1C_IW_SLC__1SDV_20251027T214030_20251027T214102_004753_00962A_B608.SAFE",
+        "found": true,
+        "odata_id": "373db5d4-9033-4ee4-be73-37b6c0c40a5c",
+        "s3_path": "/eodata/Sentinel-1/SAR/IW_SLC__1S/2025/10/27/S1C_IW_SLC__1SDV_20251027T214030_20251027T214102_004753_00962A_B608.SAFE",
+        "content_start": "2025-10-27T21:40:30.116000Z",
+        "content_end": "2025-10-27T21:41:02.738000Z",
+        "center_lon": 124.9800212254976,
+        "center_lat": 34.18718852338484,
+        "footprint_wkt": "geography'SRID=4326;POLYGON ((126.126511 32.99823, 126.584488 34.962296, 123.795662 35.367714, 123.404549 33.406071, 126.126511 32.99823))'",
+        "platform": "S1C",
+        "mode": "IW",
+        "product_type": "SLC",
+        "resolution_class": "D",
+        "processing_level": "1",
+        "product_class": "S",
+        "polarisation": "1SDV",
+        "start_time_from_name": "20251027T214030",
+        "end_time_from_name": "20251027T214102",
+        "absolute_orbit": "004753",
+        "mission_data_take_id": "00962A",
+        "product_unique_id": "B608",
+        "relative_orbit": "UNKNOWN",
+        "orbit_direction": "UNKNOWN"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              124.994736,
+              36.940578
+            ],
+            [
+              125.393929,
+              38.569427
+            ],
+            [
+              122.502258,
+              38.966518
+            ],
+            [
+              122.168915,
+              37.339008
+            ],
+            [
+              124.994736,
+              36.940578
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "product_name": "S1C_IW_SLC__1SDV_20260124T214739_20260124T214806_006051_00C224_7B38",
+        "product_name_safe": "S1C_IW_SLC__1SDV_20260124T214739_20260124T214806_006051_00C224_7B38.SAFE",
+        "found": true,
+        "odata_id": "362dcd36-58ed-497c-b158-a3978f3da589",
+        "s3_path": "/eodata/Sentinel-1/SAR/IW_SLC__1S/2026/01/24/S1C_IW_SLC__1SDV_20260124T214739_20260124T214806_006051_00C224_7B38.SAFE",
+        "content_start": "2026-01-24T21:47:39.750000Z",
+        "content_end": "2026-01-24T21:48:06.840000Z",
+        "center_lon": 123.76712798059164,
+        "center_lat": 37.95669210405912,
+        "footprint_wkt": "geography'SRID=4326;POLYGON ((124.994736 36.940578, 125.393929 38.569427, 122.502258 38.966518, 122.168915 37.339008, 124.994736 36.940578))'",
+        "platform": "S1C",
+        "mode": "IW",
+        "product_type": "SLC",
+        "resolution_class": "D",
+        "processing_level": "1",
+        "product_class": "S",
+        "polarisation": "1SDV",
+        "start_time_from_name": "20260124T214739",
+        "end_time_from_name": "20260124T214806",
+        "absolute_orbit": "006051",
+        "mission_data_take_id": "00C224",
+        "product_unique_id": "7B38",
+        "relative_orbit": "UNKNOWN",
+        "orbit_direction": "UNKNOWN"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              124.991997,
+              36.940334
+            ],
+            [
+              125.391174,
+              38.569443
+            ],
+            [
+              122.49971,
+              38.966442
+            ],
+            [
+              122.166374,
+              37.338669
+            ],
+            [
+              124.991997,
+              36.940334
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "product_name": "S1C_IW_SLC__1SDV_20260217T214739_20260217T214806_006401_00CE20_4D9A",
+        "product_name_safe": "S1C_IW_SLC__1SDV_20260217T214739_20260217T214806_006401_00CE20_4D9A.SAFE",
+        "found": true,
+        "odata_id": "f45491c9-ea24-4375-a460-52d3650d1ae2",
+        "s3_path": "/eodata/Sentinel-1/SAR/IW_SLC__1S/2026/02/17/S1C_IW_SLC__1SDV_20260217T214739_20260217T214806_006401_00CE20_4D9A.SAFE",
+        "content_start": "2026-02-17T21:47:39.295000Z",
+        "content_end": "2026-02-17T21:48:06.389000Z",
+        "center_lon": 123.76448103385057,
+        "center_lat": 37.956531897707194,
+        "footprint_wkt": "geography'SRID=4326;POLYGON ((124.991997 36.940334, 125.391174 38.569443, 122.49971 38.966442, 122.166374 37.338669, 124.991997 36.940334))'",
+        "platform": "S1C",
+        "mode": "IW",
+        "product_type": "SLC",
+        "resolution_class": "D",
+        "processing_level": "1",
+        "product_class": "S",
+        "polarisation": "1SDV",
+        "start_time_from_name": "20260217T214739",
+        "end_time_from_name": "20260217T214806",
+        "absolute_orbit": "006401",
+        "mission_data_take_id": "00CE20",
+        "product_unique_id": "4D9A",
+        "relative_orbit": "UNKNOWN",
+        "orbit_direction": "UNKNOWN"
+      }
+    }
+  ]
+}
