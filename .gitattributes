@@ -1,0 +1,51 @@
+# ----------------------------
+# Default text handling
+# ----------------------------
+* text=auto
+
+# Source code / config / documentation
+*.py      text eol=lf
+*.md      text eol=lf
+*.txt     text eol=lf
+*.csv     text eol=lf
+*.json    text eol=lf
+*.geojson text eol=lf
+*.yml     text eol=lf
+*.yaml    text eol=lf
+*.toml    text eol=lf
+*.ini     text eol=lf
+
+# Windows scripts
+*.bat     text eol=crlf
+*.cmd     text eol=crlf
+*.ps1     text eol=crlf
+
+# QGIS XML project files are text if intentionally tracked.
+# .qgz is compressed/binary and is ignored in .gitignore.
+*.qgs     text eol=lf
+*.qml     text eol=lf
+*.sld     text eol=lf
+
+# Binary files
+*.qgz     binary
+*.zip     binary
+*.7z      binary
+*.rar     binary
+*.tar     binary
+*.gz      binary
+*.tgz     binary
+*.png     binary
+*.jpg     binary
+*.jpeg    binary
+*.xlsx    binary
+*.xls     binary
+*.tif     binary
+*.tiff    binary
+*.jp2     binary
+*.vrt     binary
+*.img     binary
+*.nc      binary
+*.h5      binary
+*.hdf     binary
+*.dat     binary
+*.bin     binary

@@ -1,0 +1,92 @@
+# ----------------------------
+# Python cache / build artifacts
+# ----------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+build/
+dist/
+*.egg-info/
+
+# ----------------------------
+# Virtual environments / local config
+# ----------------------------
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+
+# ----------------------------
+# Editor / OS files
+# ----------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ----------------------------
+# Logs / temporary files
+# ----------------------------
+*.log
+*.tmp
+*.temp
+~$*
+tree.txt
+
+# ----------------------------
+# QGIS local project files
+# Do not upload local QGIS project/session files.
+# ----------------------------
+*.qgz
+*.qgs~
+*.qgz~
+*.qgd
+*.qgd-shm
+*.qgd-wal
+
+# ----------------------------
+# Compressed/export bundles
+# These can be regenerated or shared separately.
+# ----------------------------
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.tgz
+
+# ----------------------------
+# Large geospatial / SAR raster products
+# Keep lightweight metadata such as .csv, .json, .geojson tracked.
+# ----------------------------
+*.SAFE/
+*.safe/
+*.tif
+*.tiff
+*.jp2
+*.vrt
+*.img
+*.hdr
+*.aux.xml
+*.ovr
+*.msk
+*.nc
+*.h5
+*.hdf
+*.dat
+*.bin
+
+# ----------------------------
+# Excel temporary lock files
+# Real .xlsx result files are not ignored by default.
+# ----------------------------
+~$*.xlsx
+~$*.xls
