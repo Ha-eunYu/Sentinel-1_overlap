@@ -1,245 +1,80 @@
-from __future__ import annotations
-import csv
-from pathlib import Path
+"""Sentinel-1 제품 일괄 검색 — Copernicus STAC API.
 
+제품 ID 목록 파일(TXT/CSV)을 읽어 STAC 카탈로그에서 각 제품을 찾고
+JSON / CSV / GeoJSON 3종 파일로 저장한다.
+
+기동 시 컬렉션 후보들의 존재 여부와 queryables(필터 가능 속성 스키마)를
+확인해 두고, 검색 시 이를 힌트로 활용한다 — 검색 전략과 queryables
+규약의 상세는 stac_client 모듈 docstring 참고.
+
+사용법:
+    python STAC_search.py                        # ./product_ids.txt 사용
+    python STAC_search.py --input ids.txt --outdir results/
+
+관련 모듈:
+    stac_client — STAC API 호출, 2단계 검색 전략, 응답 -> 행 변환
+    s1_io       — 제품 ID 목록 읽기
+"""
+from __future__ import annotations
+
+import argparse
+import csv
 import json
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
-import requests
+from s1_cli import add_search_io_args
+from s1_io import read_product_ids, write_json
+from stac_client import (
+    S1_COLLECTION_CANDIDATES,
+    check_collection_exists,
+    find_product_stac,
+    get_queryables,
+    summarize_item,
+)
 
-STAC_ROOT = "https://stac.dataspace.copernicus.eu/v1"
-TIMEOUT = 60
-
-# PRODUCT_IDS_TEXT = """
-# S1A_IW_SLC__1SDV_20250108T092325_20250108T092355_057351_070ED6_4709
-# S1A_IW_SLC__1SDV_20250108T092353_20250108T092421_057351_070ED6_9B0C
-# S1A_IW_SLC__1SDV_20250108T092419_20250108T092446_057351_070ED6_822B
-# S1A_IW_SLC__1SDV_20250108T092443_20250108T092510_057351_070ED6_535C
-# S1A_IW_SLC__1SDV_20250113T093128_20250113T093158_057424_0711C2_2503
-# S1A_IW_SLC__1SDV_20250113T093156_20250113T093226_057424_0711C2_21FD
-# S1A_IW_SLC__1SDV_20250120T092324_20250120T092354_057526_0715C5_9931
-# S1A_IW_SLC__1SDV_20250120T092352_20250120T092420_057526_0715C5_0A96
-# S1A_IW_SLC__1SDV_20250120T092418_20250120T092445_057526_0715C5_41F0
-# S1A_IW_SLC__1SDV_20250120T092442_20250120T092509_057526_0715C5_5AF0
-# S1C_IW_SLC__1SDV_20251027T214030_20251027T214102_004753_00962A_B608
-# S1C_IW_SLC__1SDV_20260124T214739_20260124T214806_006051_00C224_7B38
-# S1C_IW_SLC__1SDV_20260217T214739_20260217T214806_006401_00CE20_4D9A
-# """.strip()
-
-def read_product_ids(path: str) -> list[str]:
-    p = Path(path)
-
-    if not p.exists():
-        raise FileNotFoundError(path)
-
-    if p.suffix.lower() == ".txt":
-        with open(p, "r", encoding="utf-8") as f:
-            return [line.strip() for line in f if line.strip()]
-
-    if p.suffix.lower() == ".csv":
-        ids = []
-        with open(p, newline="", encoding="utf-8") as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                ids.append(row["product_id"].strip())
-        return ids
-
-    raise ValueError("Only TXT or CSV supported")
-
-# 문서상 Sentinel-1 SLC 컬렉션 존재
-# 실제 배포 ID는 환경에 따라 달라질 수 있으므로 후보를 여럿 둠
-S1_COLLECTION_CANDIDATES = [
-    "sentinel-1-slc",
-    "sentinel-1-slc-iw",
-    "sentinel-1-slc-wv",
-    "sentinel-1-grd",  # 혹시 오배치 확인용
-]
+DEFAULT_INPUT = "product_ids.txt"
+DEFAULT_OUT_DIR = Path("stac_product_locations")
 
 
-def parse_product_ids(text: str) -> List[str]:
-    return [x.strip() for x in text.split() if x.strip()]
-
-
-def ensure_safe_suffix(name: str) -> str:
-    return name if name.endswith(".SAFE") else f"{name}.SAFE"
-
-
-def stac_get(url: str) -> Optional[Dict[str, Any]]:
-    r = requests.get(url, timeout=TIMEOUT)
-    if r.status_code == 404:
-        return None
-    r.raise_for_status()
-    return r.json()
-
-
-def check_collection_exists(collection_id: str) -> bool:
-    data = stac_get(f"{STAC_ROOT}/collections/{collection_id}")
-    return data is not None
-
-
-def get_queryables(collection_id: str) -> Dict[str, Any]:
-    data = stac_get(f"{STAC_ROOT}/collections/{collection_id}/queryables")
-    return data or {}
-
-
-def ring_centroid(coords: List[List[float]]) -> Tuple[Optional[float], Optional[float]]:
-    if not coords:
-        return None, None
-    pts = coords[:]
-    if pts[0] == pts[-1]:
-        pts = pts[:-1]
-    if len(pts) < 3:
-        xs = [p[0] for p in pts]
-        ys = [p[1] for p in pts]
-        return sum(xs) / len(xs), sum(ys) / len(ys)
-
-    area2 = 0.0
-    cx = 0.0
-    cy = 0.0
-    n = len(pts)
-    for i in range(n):
-        x1, y1 = pts[i]
-        x2, y2 = pts[(i + 1) % n]
-        cross = x1 * y2 - x2 * y1
-        area2 += cross
-        cx += (x1 + x2) * cross
-        cy += (y1 + y2) * cross
-
-    if abs(area2) < 1e-12:
-        xs = [p[0] for p in pts]
-        ys = [p[1] for p in pts]
-        return sum(xs) / len(xs), sum(ys) / len(ys)
-
-    return cx / (3.0 * area2), cy / (3.0 * area2)
-
-
-def geometry_center(geom: Optional[Dict[str, Any]]) -> Tuple[Optional[float], Optional[float]]:
-    if not geom:
-        return None, None
-    if geom.get("type") == "Polygon":
-        return ring_centroid(geom["coordinates"][0])
-    if geom.get("type") == "MultiPolygon":
-        return ring_centroid(geom["coordinates"][0][0])
-    return None, None
-
-
-def post_search(filter_obj: Dict[str, Any]) -> List[Dict[str, Any]]:
-    payload = {
-        "filter-lang": "cql2-json",
-        "filter": filter_obj,
-        "limit": 5,
-    }
-    r = requests.post(f"{STAC_ROOT}/search", json=payload, timeout=TIMEOUT)
-    r.raise_for_status()
-    return r.json().get("features", [])
-
-
-def exact_item_try(collection_id: str, product_name: str) -> Optional[Dict[str, Any]]:
-    for candidate in [product_name, ensure_safe_suffix(product_name)]:
-        item = stac_get(f"{STAC_ROOT}/collections/{collection_id}/items/{candidate}")
-        if item is not None:
-            return item
-    return None
-
-
-def filter_try(collection_id: str, property_name: str, value: str) -> List[Dict[str, Any]]:
-    return post_search({
-        "op": "and",
-        "args": [
-            {"op": "=", "args": [{"property": "collection"}, collection_id]},
-            {"op": "=", "args": [{"property": property_name}, value]},
-        ],
-    })
-
-
-def find_product_stac(product_name: str, valid_collections: List[str], queryables_map: Dict[str, Dict[str, Any]]) -> Tuple[Optional[str], Optional[Dict[str, Any]]]:
-    for collection_id in valid_collections:
-        item = exact_item_try(collection_id, product_name)
-        if item:
-            return collection_id, item
-
-        q = queryables_map.get(collection_id, {})
-        props = (q.get("properties") or {}).keys()
-
-        candidates = [
-            "id",
-            "title",
-            "s3:product_path",
-            "product:name",
-            "product:id",
-        ]
-
-        values_to_try = [product_name, ensure_safe_suffix(product_name)]
-
-        for prop in candidates:
-            if prop not in props and prop != "id":
-                continue
-            for v in values_to_try:
-                try:
-                    feats = filter_try(collection_id, prop, v)
-                except Exception:
-                    feats = []
-                if feats:
-                    return collection_id, feats[0]
-
-    return None, None
-
-
-def summarize(product_name: str, collection_id: Optional[str], item: Optional[Dict[str, Any]]) -> Dict[str, Any]:
-    if not item:
-        return {
-            "product_name": product_name,
-            "found": False,
-            "collection_id": collection_id,
-            "item_id": None,
-            "datetime": None,
-            "center_lon": None,
-            "center_lat": None,
-            "geometry": None,
-        }
-
-    geom = item.get("geometry")
-    center_lon, center_lat = geometry_center(geom)
-    props = item.get("properties") or {}
-
-    return {
-        "product_name": product_name,
-        "found": True,
-        "collection_id": collection_id,
-        "item_id": item.get("id"),
-        "datetime": props.get("datetime"),
-        "center_lon": center_lon,
-        "center_lat": center_lat,
-        "geometry": geom,
-    }
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Search Sentinel-1 products on the Copernicus STAC API."
+    )
+    add_search_io_args(parser, DEFAULT_INPUT, DEFAULT_OUT_DIR)
+    return parser.parse_args()
 
 
 def write_outputs(rows: List[Dict[str, Any]], out_dir: Path) -> None:
+    """검색 결과를 3종 파일로 저장한다.
+
+    - .json    : 전체 행 (지오메트리 포함, 후속 처리용 원본)
+    - .csv     : 고정 컬럼 요약 (스프레드시트 열람용, 좌표는 소수점 6자리)
+    - .geojson : 발견된 제품의 촬영 footprint (QGIS 등 지도 도구용)
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
 
     json_path = out_dir / "stac_product_locations.json"
     csv_path = out_dir / "stac_product_locations.csv"
     geojson_path = out_dir / "stac_product_locations.geojson"
 
-    json_path.write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_json(rows, json_path)
 
     header = ["product_name", "found", "collection_id", "item_id", "datetime", "center_lon", "center_lat"]
-    lines = [",".join(header)]
-    for r in rows:
-        vals = [
-            str(r["product_name"] or ""),
-            str(r["found"]),
-            str(r["collection_id"] or ""),
-            str(r["item_id"] or ""),
-            str(r["datetime"] or ""),
-            "" if r["center_lon"] is None else f"{r['center_lon']:.6f}",
-            "" if r["center_lat"] is None else f"{r['center_lat']:.6f}",
-        ]
-        vals = ['"' + v.replace('"', '""') + '"' for v in vals]
-        lines.append(",".join(vals))
-    csv_path.write_text("\n".join(lines), encoding="utf-8")
+    with open(csv_path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(header)
+        for r in rows:
+            writer.writerow([
+                r["product_name"] or "",
+                r["found"],
+                r["collection_id"] or "",
+                r["item_id"] or "",
+                r["datetime"] or "",
+                "" if r["center_lon"] is None else f"{r['center_lon']:.6f}",
+                "" if r["center_lat"] is None else f"{r['center_lat']:.6f}",
+            ])
 
     features = []
     for r in rows:
@@ -256,16 +91,23 @@ def write_outputs(rows: List[Dict[str, Any]], out_dir: Path) -> None:
                     "center_lat": r["center_lat"],
                 }
             })
-    geojson_path.write_text(json.dumps({"type": "FeatureCollection", "features": features}, ensure_ascii=False, indent=2), encoding="utf-8")
+    geojson_path.write_text(
+        json.dumps({"type": "FeatureCollection", "features": features}, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
 
 
 def main() -> None:
-    # products = parse_product_ids(PRODUCT_IDS_TEXT)
-    products = read_product_ids("product_ids.txt")
+    args = parse_args()
+    products = read_product_ids(args.input)
     print(f"[INFO] input products: {len(products)}")
 
-    valid_collections = []
-    queryables_map: Dict[str, Dict[str, Any]] = {}
+    valid_collections: List[str] = []
+    # 컬렉션별 queryables 조회 결과. 값의 의미:
+    #   dict = 조회 성공(스키마 확인됨) -> 등재된 속성만 필터 시도
+    #   None = 조회 실패(스키마 불명)   -> 모든 후보 속성 시도
+    # (상세 규약은 stac_client.find_product_stac docstring 참고)
+    queryables_map: Dict[str, Optional[Dict[str, Any]]] = {}
 
     print("[INFO] checking STAC collection candidates...")
     for cid in S1_COLLECTION_CANDIDATES:
@@ -279,9 +121,11 @@ def main() -> None:
             valid_collections.append(cid)
             try:
                 queryables_map[cid] = get_queryables(cid)
-            except Exception:
-                queryables_map[cid] = {}
-            print(f"  - {cid}: OK")
+                props = sorted((queryables_map[cid].get("properties") or {}).keys())
+                print(f"  - {cid}: OK (queryable properties: {props})")
+            except Exception as e:
+                queryables_map[cid] = None
+                print(f"  - {cid}: OK (queryables lookup failed, will try all filters: {e})")
         else:
             print(f"  - {cid}: not found")
 
@@ -289,10 +133,11 @@ def main() -> None:
     for i, name in enumerate(products, start=1):
         print(f"[{i}/{len(products)}] STAC search: {name}")
         collection_id, item = find_product_stac(name, valid_collections, queryables_map)
-        rows.append(summarize(name, collection_id, item))
+        rows.append(summarize_item(name, collection_id, item))
+        # 카탈로그 서버 배려용 소폭 지연 (rate limit 회피).
         time.sleep(0.05)
 
-    out_dir = Path("stac_product_locations")
+    out_dir = args.outdir
     write_outputs(rows, out_dir)
 
     found_count = sum(1 for r in rows if r["found"])

@@ -1,151 +1,49 @@
+"""Sentinel-1 제품 일괄 검색 — Copernicus OData API.
+
+제품 ID 목록 파일(TXT/CSV)을 읽어 제품별 위치·시각 메타데이터를 조회하고
+JSON / CSV / GeoJSON / 미발견 목록 4종 파일로 저장한다.
+
+사용법:
+    python Obata_search.py                       # ./product_ids.txt 사용
+    python Obata_search.py --input ids.txt --outdir results/
+
+관련 모듈:
+    odata_client — OData API 호출과 응답 -> 행 변환
+    s1_io        — 제품 ID 목록 읽기
+"""
 from __future__ import annotations
 
+import argparse
+import csv
 import json
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List
 
-import requests
+from odata_client import query_odata_exact, summarize_product
+from s1_cli import add_search_io_args
+from s1_io import read_product_ids, write_json
 
-ODATA_URL = "https://catalogue.dataspace.copernicus.eu/odata/v1/Products"
-TIMEOUT = 60
-
-PRODUCT_IDS_TEXT = """
-S1A_IW_SLC__1SDV_20250108T092325_20250108T092355_057351_070ED6_4709
-S1A_IW_SLC__1SDV_20250108T092353_20250108T092421_057351_070ED6_9B0C
-S1A_IW_SLC__1SDV_20250108T092419_20250108T092446_057351_070ED6_822B
-S1A_IW_SLC__1SDV_20250108T092443_20250108T092510_057351_070ED6_535C
-S1A_IW_SLC__1SDV_20250113T093128_20250113T093158_057424_0711C2_2503
-S1A_IW_SLC__1SDV_20250113T093156_20250113T093226_057424_0711C2_21FD
-S1A_IW_SLC__1SDV_20250120T092324_20250120T092354_057526_0715C5_9931
-S1A_IW_SLC__1SDV_20250120T092352_20250120T092420_057526_0715C5_0A96
-S1A_IW_SLC__1SDV_20250120T092418_20250120T092445_057526_0715C5_41F0
-S1A_IW_SLC__1SDV_20250120T092442_20250120T092509_057526_0715C5_5AF0
-S1C_IW_SLC__1SDV_20251027T214030_20251027T214102_004753_00962A_B608
-S1C_IW_SLC__1SDV_20260124T214739_20260124T214806_006051_00C224_7B38
-S1C_IW_SLC__1SDV_20260217T214739_20260217T214806_006401_00CE20_4D9A
-""".strip()
+DEFAULT_INPUT = "product_ids.txt"
+DEFAULT_OUT_DIR = Path("odata_product_locations")
 
 
-def parse_product_ids(text: str) -> List[str]:
-    return [x.strip() for x in text.split() if x.strip()]
-
-
-def ensure_safe_suffix(name: str) -> str:
-    return name if name.endswith(".SAFE") else f"{name}.SAFE"
-
-
-def ring_centroid(coords: List[List[float]]) -> Tuple[Optional[float], Optional[float]]:
-    if not coords:
-        return None, None
-
-    pts = coords[:]
-    if pts[0] == pts[-1]:
-        pts = pts[:-1]
-
-    if len(pts) < 3:
-        xs = [p[0] for p in pts]
-        ys = [p[1] for p in pts]
-        return sum(xs) / len(xs), sum(ys) / len(ys)
-
-    area2 = 0.0
-    cx = 0.0
-    cy = 0.0
-
-    n = len(pts)
-    for i in range(n):
-        x1, y1 = pts[i]
-        x2, y2 = pts[(i + 1) % n]
-        cross = x1 * y2 - x2 * y1
-        area2 += cross
-        cx += (x1 + x2) * cross
-        cy += (y1 + y2) * cross
-
-    if abs(area2) < 1e-12:
-        xs = [p[0] for p in pts]
-        ys = [p[1] for p in pts]
-        return sum(xs) / len(xs), sum(ys) / len(ys)
-
-    cx /= (3.0 * area2)
-    cy /= (3.0 * area2)
-    return cx, cy
-
-
-def geometry_center(geom: Optional[Dict[str, Any]]) -> Tuple[Optional[float], Optional[float]]:
-    if not geom:
-        return None, None
-
-    gtype = geom.get("type")
-    coords = geom.get("coordinates")
-
-    if gtype == "Polygon" and coords:
-        return ring_centroid(coords[0])
-
-    if gtype == "MultiPolygon" and coords:
-        return ring_centroid(coords[0][0])
-
-    return None, None
-
-
-def build_filter(product_name_safe: str) -> str:
-    # 성능 위해 SENTINEL-1 조건 추가
-    return f"Collection/Name eq 'SENTINEL-1' and Name eq '{product_name_safe}'"
-
-
-def query_odata_exact(product_name: str) -> Optional[Dict[str, Any]]:
-    product_name_safe = ensure_safe_suffix(product_name)
-
-    params = {
-        "$filter": build_filter(product_name_safe),
-        "$top": 2,
-    }
-    r = requests.get(ODATA_URL, params=params, timeout=TIMEOUT)
-    r.raise_for_status()
-    data = r.json()
-    values = data.get("value", [])
-
-    if not values:
-        return None
-    return values[0]
-
-
-def summarize_product(product_name: str, item: Optional[Dict[str, Any]]) -> Dict[str, Any]:
-    if item is None:
-        return {
-            "product_name": product_name,
-            "product_name_safe": ensure_safe_suffix(product_name),
-            "found": False,
-            "odata_id": None,
-            "s3_path": None,
-            "content_start": None,
-            "content_end": None,
-            "center_lon": None,
-            "center_lat": None,
-            "geofootprint": None,
-            "footprint_wkt": None,
-        }
-
-    geo = item.get("GeoFootprint")
-    center_lon, center_lat = geometry_center(geo)
-
-    content_date = item.get("ContentDate") or {}
-
-    return {
-        "product_name": product_name,
-        "product_name_safe": item.get("Name"),
-        "found": True,
-        "odata_id": item.get("Id"),
-        "s3_path": item.get("S3Path"),
-        "content_start": content_date.get("Start"),
-        "content_end": content_date.get("End"),
-        "center_lon": center_lon,
-        "center_lat": center_lat,
-        "geofootprint": geo,
-        "footprint_wkt": item.get("Footprint"),
-    }
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Search Sentinel-1 products on the Copernicus OData API."
+    )
+    add_search_io_args(parser, DEFAULT_INPUT, DEFAULT_OUT_DIR)
+    return parser.parse_args()
 
 
 def write_outputs(rows: List[Dict[str, Any]], out_dir: Path) -> None:
+    """검색 결과를 4종 파일로 저장한다.
+
+    - .json    : 전체 행 (지오메트리 포함, 후속 처리용 원본)
+    - .csv     : 고정 컬럼 요약 (스프레드시트 열람용, 좌표는 소수점 6자리)
+    - .geojson : 발견된 제품의 촬영 footprint (QGIS 등 지도 도구용)
+    - odata_not_found.txt : 미발견 제품명 목록 (재시도/원인 조사용)
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
 
     json_path = out_dir / "odata_product_locations.json"
@@ -153,7 +51,7 @@ def write_outputs(rows: List[Dict[str, Any]], out_dir: Path) -> None:
     geojson_path = out_dir / "odata_product_locations.geojson"
     missing_path = out_dir / "odata_not_found.txt"
 
-    json_path.write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_json(rows, json_path)
 
     header = [
         "product_name",
@@ -168,24 +66,22 @@ def write_outputs(rows: List[Dict[str, Any]], out_dir: Path) -> None:
         "footprint_wkt",
     ]
 
-    lines = [",".join(header)]
-    for r in rows:
-        vals = [
-            str(r["product_name"] or ""),
-            str(r["product_name_safe"] or ""),
-            str(r["found"]),
-            str(r["odata_id"] or ""),
-            str(r["content_start"] or ""),
-            str(r["content_end"] or ""),
-            "" if r["center_lon"] is None else f"{r['center_lon']:.6f}",
-            "" if r["center_lat"] is None else f"{r['center_lat']:.6f}",
-            str(r["s3_path"] or ""),
-            str(r["footprint_wkt"] or ""),
-        ]
-        vals = ['"' + v.replace('"', '""') + '"' for v in vals]
-        lines.append(",".join(vals))
-
-    csv_path.write_text("\n".join(lines), encoding="utf-8")
+    with open(csv_path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(header)
+        for r in rows:
+            writer.writerow([
+                r["product_name"] or "",
+                r["product_name_safe"] or "",
+                r["found"],
+                r["odata_id"] or "",
+                r["content_start"] or "",
+                r["content_end"] or "",
+                "" if r["center_lon"] is None else f"{r['center_lon']:.6f}",
+                "" if r["center_lat"] is None else f"{r['center_lat']:.6f}",
+                r["s3_path"] or "",
+                r["footprint_wkt"] or "",
+            ])
 
     features = []
     for r in rows:
@@ -212,7 +108,8 @@ def write_outputs(rows: List[Dict[str, Any]], out_dir: Path) -> None:
 
 
 def main() -> None:
-    products = parse_product_ids(PRODUCT_IDS_TEXT)
+    args = parse_args()
+    products = read_product_ids(args.input)
     print(f"[INFO] input products: {len(products)}")
 
     rows: List[Dict[str, Any]] = []
@@ -221,13 +118,16 @@ def main() -> None:
         try:
             item = query_odata_exact(name)
         except Exception as e:
+            # 한 제품의 네트워크 오류가 배치 전체를 멈추지 않게 격리하고,
+            # 해당 제품은 미발견(found=False)으로 기록해 나중에 재시도할 수 있게 한다.
             print(f"  [ERROR] {name}: {e}")
             item = None
 
         rows.append(summarize_product(name, item))
+        # 카탈로그 서버 배려용 소폭 지연 (rate limit 회피).
         time.sleep(0.05)
 
-    out_dir = Path("odata_product_locations")
+    out_dir = args.outdir
     write_outputs(rows, out_dir)
 
     found_count = sum(1 for r in rows if r["found"])

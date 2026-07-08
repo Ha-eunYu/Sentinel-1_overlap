@@ -1,248 +1,120 @@
+"""Sentinel-1 검색 결과를 플랫폼/모드/궤도별 폴더로 파티셔닝.
+
+검색 스크립트(Obata_search.py / STAC_search.py)의 결과 JSON을 읽어
+행마다 제품명 파싱·메타데이터 정규화를 수행한 뒤(enrich),
+아래 계층 구조로 JSON + CSV + GeoJSON 묶음을 저장한다.
+
+    {outdir}/
+    ├── master/all_products.*            # 전체 (정렬된 원본)
+    └── {platform}/                      # 예: S1A, S1C
+        ├── all/products.*               # 플랫폼 전체
+        └── {mode}/                      # 예: IW, EW
+            ├── all/products.*           # 플랫폼+모드 전체
+            ├── {relative_orbit}/        # 예: R058 (모르면 UNKNOWN)
+            │   └── products.*
+            └── DIR_{direction}/         # 예: DIR_ASCENDING
+                └── products.*
+
+사용법:
+    python partition_s1_results.py 결과.json [--outdir output_partitioned]
+
+관련 모듈:
+    s1_naming   — 제품명 파싱, 궤도/방향 정규화
+    s1_geometry — 행에서 지오메트리 추출
+    s1_io       — JSON 로드, 3종 포맷 묶음 저장
+"""
 from __future__ import annotations
 
 import argparse
-import csv
-import json
-import re
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Dict, List
+
+from s1_cli import existing_file
+from s1_geometry import get_geometry
+from s1_io import load_rows, save_bundle
+from s1_naming import (
+    first_non_empty,
+    normalize_direction,
+    normalize_product_name,
+    normalize_relative_orbit,
+    parse_product_name,
+    sanitize_component,
+)
+
+# 상대 궤도 번호가 담겨 있을 수 있는 키 후보 (소스별 표기 차이 흡수).
+RELATIVE_ORBIT_KEYS = [
+    "relative_orbit",
+    "sat:relative_orbit",
+    "sar:relative_orbit",
+    "orbitnumber_rel",
+    "relativeOrbitNumber",
+    "relativeOrbitNumber_start",
+    "relativeOrbitNumber_stop",
+]
+
+# 궤도 방향(상승/하강)이 담겨 있을 수 있는 키 후보.
+ORBIT_DIRECTION_KEYS = [
+    "orbit_direction",
+    "sat:orbit_state",
+    "orbitState",
+    "orbitDirection",
+    "pass_direction",
+    "direction",
+]
 
 
-def load_rows(json_path: Path) -> List[Dict[str, Any]]:
-    data = json.loads(json_path.read_text(encoding="utf-8"))
-
-    if isinstance(data, list):
-        return [x for x in data if isinstance(x, dict)]
-
-    if isinstance(data, dict):
-        # 혹시 FeatureCollection 형태면 properties + geometry로 변환
-        if data.get("type") == "FeatureCollection":
-            rows: List[Dict[str, Any]] = []
-            for feat in data.get("features", []):
-                if not isinstance(feat, dict):
-                    continue
-                row = dict(feat.get("properties", {}))
-                if feat.get("geometry") is not None:
-                    row["geometry"] = feat["geometry"]
-                rows.append(row)
-            return rows
-
-    raise ValueError(f"Unsupported JSON structure: {json_path}")
-
-
-def strip_safe_suffix(name: str) -> str:
-    return name[:-5] if name.endswith(".SAFE") else name
-
-
-def normalize_product_name(row: Dict[str, Any]) -> Optional[str]:
-    candidates = [
-        row.get("product_name"),
-        row.get("product_id"),
-        row.get("product_name_safe"),
-        row.get("Name"),
-        row.get("id"),
-        row.get("item_id"),
-    ]
-
-    for c in candidates:
-        if isinstance(c, str) and c.strip():
-            name = c.strip()
-            if name.startswith("S1"):
-                return strip_safe_suffix(name)
-
-    return None
-
-
-def parse_product_name(product_name: str) -> Dict[str, Optional[str]]:
-    """
-    Example
-    -------
-    S1A_IW_SLC__1SDV_20250108T092325_20250108T092355_057351_070ED6_4709
-    """
-    name = strip_safe_suffix(product_name)
-    parts = name.split("_")
-
-    result: Dict[str, Optional[str]] = {
-        "platform": None,
-        "mode": None,
-        "product_type": None,
-        "resolution_class": None,
-        "processing_level": None,
-        "product_class": None,
-        "polarisation": None,
-        "start_time_from_name": None,
-        "end_time_from_name": None,
-        "absolute_orbit": None,
-        "mission_data_take_id": None,
-        "product_unique_id": None,
-    }
-
-    # Sentinel-1 product naming 실제 split 기준
-    # e.g. S1A_IW_SLC__1SDV_20250108T092325_20250108T092355_057351_070ED6_4709
-    # [0] S1A
-    # [1] IW
-    # [2] SLC
-    # [3] ""
-    # [4] 1SDV
-    # [5] start
-    # [6] end
-    # [7] abs orbit
-    # [8] datatake
-    # [9] unique id
-
-    if len(parts) >= 10:
-        result["platform"] = parts[0]
-        result["mode"] = parts[1]
-        result["product_type"] = parts[2]
-
-        pol = parts[4]
-        result["polarisation"] = pol
-
-        # 1SDV -> level/class info를 느슨하게 분리
-        if len(pol) >= 4:
-            result["processing_level"] = pol[0]   # 1
-            result["product_class"] = pol[1]      # S
-            result["resolution_class"] = pol[2]   # D
-            # pol[3] = V/H/...
-        result["start_time_from_name"] = parts[5]
-        result["end_time_from_name"] = parts[6]
-        result["absolute_orbit"] = parts[7]
-        result["mission_data_take_id"] = parts[8]
-        result["product_unique_id"] = parts[9]
-
-    return result
-
-
-def sanitize_component(value: Optional[str]) -> str:
-    if value is None:
-        return "UNKNOWN"
-    text = str(value).strip()
-    if not text:
-        return "UNKNOWN"
-    text = re.sub(r"[^A-Za-z0-9_\-]+", "_", text)
-    return text or "UNKNOWN"
-
-
-def first_non_empty(row: Dict[str, Any], keys: Iterable[str]) -> Optional[Any]:
-    for k in keys:
-        v = row.get(k)
-        if v is None:
-            continue
-        if isinstance(v, str) and not v.strip():
-            continue
-        return v
-    return None
-
-
-def normalize_direction(value: Optional[Any]) -> str:
-    if value is None:
-        return "UNKNOWN"
-
-    text = str(value).strip().upper()
-    if not text:
-        return "UNKNOWN"
-
-    mapping = {
-        "ASC": "ASCENDING",
-        "ASCENDING": "ASCENDING",
-        "DESC": "DESCENDING",
-        "DESCENDING": "DESCENDING",
-        "A": "ASCENDING",
-        "D": "DESCENDING",
-    }
-    return mapping.get(text, sanitize_component(text))
-
-
-def normalize_relative_orbit(value: Optional[Any]) -> str:
-    if value is None:
-        return "UNKNOWN"
-
-    text = str(value).strip()
-    if not text:
-        return "UNKNOWN"
-
-    # 숫자만 들어오면 R058 형태로 통일
-    if text.isdigit():
-        return f"R{int(text):03d}"
-
-    m = re.fullmatch(r"[Rr]?(\d+)", text)
-    if m:
-        return f"R{int(m.group(1)):03d}"
-
-    return sanitize_component(text)
-
-
-def get_geometry(row: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    geom = row.get("geofootprint")
-    if isinstance(geom, dict):
-        return geom
-
-    geom = row.get("geometry")
-    if isinstance(geom, dict):
-        return geom
-
-    geo = row.get("GeoFootprint")
-    if isinstance(geo, dict):
-        return geo
-
-    return None
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Partition Sentinel-1 OData/STAC JSON results into platform/mode/orbit folders."
+    )
+    parser.add_argument("input_json", type=existing_file,
+                         help="OData/STAC 검색 결과 JSON 경로")
+    parser.add_argument("--outdir", type=Path, default=Path("output_partitioned"),
+                         help="출력 루트 디렉토리 (기본값: output_partitioned)")
+    return parser.parse_args()
 
 
 def enrich_row(row: Dict[str, Any]) -> Dict[str, Any]:
+    """행 하나에 파티셔닝용 표준 키들을 채워 넣는다.
+
+    처리 순서:
+    1. 제품명을 찾아 표준형으로 통일 (product_name)
+    2. 제품명에서 파싱한 메타데이터로 빈 필드를 보충
+       (이미 값이 있는 필드는 덮어쓰지 않는다 — API가 준 값이 우선)
+    3. 상대 궤도/궤도 방향을 후보 키들에서 찾아 정규화
+    4. 지오메트리를 ``geometry`` 키로 표준화
+    5. platform/mode가 끝내 비었으면 "UNKNOWN"으로 확정
+       (파티션 폴더명이 비는 것을 방지)
+
+    원본 row는 변경하지 않고 사본을 돌려준다.
+    """
     out = dict(row)
 
     product_name = normalize_product_name(out)
     out["product_name"] = product_name
 
-    parsed: Dict[str, Optional[str]] = {}
+    parsed: Dict[str, Any] = {}
     if product_name:
         parsed = parse_product_name(product_name)
 
+    # 이름에서 파싱한 값은 "빈 곳 채우기"로만 쓴다.
     for k, v in parsed.items():
         if out.get(k) in (None, ""):
             out[k] = v
 
-    # platform/mode 재보정
-    if out.get("platform") in (None, "") and product_name:
-        out["platform"] = parsed.get("platform")
-    if out.get("mode") in (None, "") and product_name:
-        out["mode"] = parsed.get("mode")
-
-    # relative orbit 후보 키들
-    rel_orbit = first_non_empty(
-        out,
-        [
-            "relative_orbit",
-            "sat:relative_orbit",
-            "sar:relative_orbit",
-            "orbitnumber_rel",
-            "relativeOrbitNumber",
-            "relativeOrbitNumber_start",
-            "relativeOrbitNumber_stop",
-        ],
+    out["relative_orbit"] = normalize_relative_orbit(
+        first_non_empty(out, RELATIVE_ORBIT_KEYS)
     )
-    out["relative_orbit"] = normalize_relative_orbit(rel_orbit)
-
-    # ascending / descending 후보 키들
-    orbit_dir = first_non_empty(
-        out,
-        [
-            "orbit_direction",
-            "sat:orbit_state",
-            "orbitState",
-            "orbitDirection",
-            "pass_direction",
-            "direction",
-        ],
+    out["orbit_direction"] = normalize_direction(
+        first_non_empty(out, ORBIT_DIRECTION_KEYS)
     )
-    out["orbit_direction"] = normalize_direction(orbit_dir)
 
-    # geometry 표준화
+    # 소스별 지오메트리 키(geofootprint/GeoFootprint/geometry)를
+    # geometry 하나로 표준화한다.
     geom = get_geometry(out)
     if geom is not None:
         out["geometry"] = geom
 
-    # platform, mode가 끝까지 없으면 UNKNOWN
     out["platform"] = sanitize_component(out.get("platform"))
     out["mode"] = sanitize_component(out.get("mode"))
 
@@ -253,82 +125,8 @@ def enrich_rows(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return [enrich_row(r) for r in rows]
 
 
-def write_json(rows: List[Dict[str, Any]], path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
-
-
-def write_csv(rows: List[Dict[str, Any]], path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-
-    if not rows:
-        path.write_text("", encoding="utf-8")
-        return
-
-    # geometry dict는 csv에서 문자열화
-    serializable_rows: List[Dict[str, Any]] = []
-    fieldnames_set = set()
-
-    for row in rows:
-        converted: Dict[str, Any] = {}
-        for k, v in row.items():
-            if isinstance(v, (dict, list)):
-                converted[k] = json.dumps(v, ensure_ascii=False)
-            else:
-                converted[k] = v
-            fieldnames_set.add(k)
-        serializable_rows.append(converted)
-
-    fieldnames = sorted(fieldnames_set)
-
-    with open(path, "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames)
-        writer.writeheader()
-        writer.writerows(serializable_rows)
-
-
-def write_geojson(rows: List[Dict[str, Any]], path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-
-    features: List[Dict[str, Any]] = []
-
-    for row in rows:
-        geom = get_geometry(row)
-        if geom is None:
-            continue
-
-        props = {}
-        for k, v in row.items():
-            if k in {"geometry", "geofootprint", "GeoFootprint"}:
-                continue
-            if isinstance(v, (dict, list)):
-                props[k] = json.dumps(v, ensure_ascii=False)
-            else:
-                props[k] = v
-
-        features.append(
-            {
-                "type": "Feature",
-                "geometry": geom,
-                "properties": props,
-            }
-        )
-
-    fc = {
-        "type": "FeatureCollection",
-        "features": features,
-    }
-    path.write_text(json.dumps(fc, ensure_ascii=False, indent=2), encoding="utf-8")
-
-
-def save_bundle(rows: List[Dict[str, Any]], out_dir: Path, stem: str) -> None:
-    out_dir.mkdir(parents=True, exist_ok=True)
-    write_json(rows, out_dir / f"{stem}.json")
-    write_csv(rows, out_dir / f"{stem}.csv")
-    write_geojson(rows, out_dir / f"{stem}.geojson")
-
-
 def group_by_key(rows: List[Dict[str, Any]], key: str) -> Dict[str, List[Dict[str, Any]]]:
+    """행들을 지정 키 값으로 그룹핑한다. 키 값은 폴더명으로 쓰이므로 sanitize한다."""
     grouped: Dict[str, List[Dict[str, Any]]] = {}
     for row in rows:
         val = sanitize_component(str(row.get(key, "UNKNOWN")))
@@ -337,6 +135,10 @@ def group_by_key(rows: List[Dict[str, Any]], key: str) -> Dict[str, List[Dict[st
 
 
 def sort_rows(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """플랫폼 > 모드 > 궤도 > 방향 > 시각 > 제품명 순의 안정 정렬.
+
+    출력 파일을 diff/열람하기 좋게 결정적(deterministic) 순서로 만든다.
+    """
     def _key(r: Dict[str, Any]) -> tuple:
         return (
             str(r.get("platform", "")),
@@ -351,58 +153,44 @@ def sort_rows(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 
 def save_partitioned(rows: List[Dict[str, Any]], root_dir: Path) -> None:
+    """모듈 docstring의 계층 구조대로 파티션 묶음들을 저장한다."""
     rows = sort_rows(rows)
 
-    # 1) master
+    # 1) master — 전체
     save_bundle(rows, root_dir / "master", "all_products")
 
-    # 2) platform
+    # 2) 플랫폼별
     by_platform = group_by_key(rows, "platform")
     for platform, platform_rows in by_platform.items():
         save_bundle(platform_rows, root_dir / platform / "all", "products")
 
-        # 3) mode
+        # 3) 모드별
         by_mode = group_by_key(platform_rows, "mode")
         for mode, mode_rows in by_mode.items():
             save_bundle(mode_rows, root_dir / platform / mode / "all", "products")
 
-            # 4) relative orbit
+            # 4) 상대 궤도별
             by_rel = group_by_key(mode_rows, "relative_orbit")
             for rel, rel_rows in by_rel.items():
                 save_bundle(rel_rows, root_dir / platform / mode / rel, "products")
 
-            # 5) direction
+            # 5) 궤도 방향별 — 궤도 폴더와 이름 충돌을 피하려고 DIR_ 접두사를 붙인다.
             by_dir = group_by_key(mode_rows, "orbit_direction")
             for d, d_rows in by_dir.items():
-                save_bundle(mode_rows if False else d_rows, root_dir / platform / mode / f"DIR_{d}", "products")
+                save_bundle(d_rows, root_dir / platform / mode / f"DIR_{d}", "products")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Partition Sentinel-1 OData/STAC JSON results into platform/mode/orbit folders."
-    )
-    parser.add_argument(
-        "input_json",
-        type=str,
-        help="Path to OData/STAC result JSON file",
-    )
-    parser.add_argument(
-        "--outdir",
-        type=str,
-        default="output_partitioned",
-        help="Output root directory",
-    )
-    args = parser.parse_args()
+    args = parse_args()
 
-    input_json = Path(args.input_json)
-    outdir = Path(args.outdir)
-
-    rows = load_rows(input_json)
-    print(f"[INFO] loaded rows: {len(rows)} from {input_json}")
+    rows = load_rows(args.input_json)
+    print(f"[INFO] loaded rows: {len(rows)} from {args.input_json}")
 
     enriched = enrich_rows(rows)
-    print("[INFO] partition keys summary:")
 
+    # 파티션 키 분포를 미리 보여줘, 기대와 다른 결과(UNKNOWN 다수 등)를
+    # 저장 전에 눈으로 확인할 수 있게 한다.
+    print("[INFO] partition keys summary:")
     platforms = sorted({r.get("platform", "UNKNOWN") for r in enriched})
     modes = sorted({r.get("mode", "UNKNOWN") for r in enriched})
     rels = sorted({r.get("relative_orbit", "UNKNOWN") for r in enriched})
@@ -413,8 +201,8 @@ def main() -> None:
     print(f"  relative_orbit : {rels[:10]}{' ...' if len(rels) > 10 else ''}")
     print(f"  orbit_direction: {dirs}")
 
-    save_partitioned(enriched, outdir)
-    print(f"[DONE] saved to: {outdir}")
+    save_partitioned(enriched, args.outdir)
+    print(f"[DONE] saved to: {args.outdir}")
 
 
 if __name__ == "__main__":
